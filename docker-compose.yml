@@ -1,0 +1,62 @@
+# Docker Compose for LOCAL DEVELOPMENT ONLY
+# For production, use Railway, Render, or similar services
+#
+# Usage:
+#   Start: docker-compose up -d
+#   Stop:  docker-compose down
+#   Logs:  docker-compose logs -f
+#
+# Access:
+#   - PostgreSQL: localhost:5432
+#   - Redis: localhost:6379
+#   - Database UI: npm run db:studio (Prisma Studio)
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: blog-postgres-dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: bloguser
+      POSTGRES_PASSWORD: blogpassword
+      POSTGRES_DB: blog_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data_dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bloguser -d blog_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - blog-network-dev
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: blog-redis-dev
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data_dev:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - blog-network-dev
+
+networks:
+  blog-network-dev:
+    driver: bridge
+
+volumes:
+  postgres_data_dev:
+    driver: local
+  redis_data_dev:
+    driver: local
